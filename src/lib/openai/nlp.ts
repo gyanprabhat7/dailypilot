@@ -127,7 +127,7 @@ export async function processMessageWithNLP(message: string) {
 
   const toolCall = response.choices[0].message.tool_calls?.[0];
 
-  if (toolCall) {
+  if (toolCall && toolCall.type === 'function') {
     const functionName = toolCall.function.name;
     try {
       const args = JSON.parse(toolCall.function.arguments);
