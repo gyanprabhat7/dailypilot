@@ -19,11 +19,11 @@ async function getUidFromToken() {
 // This PUT handler is for toggling a completion for a specific day
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const uid = await getUidFromToken();
-    const { id } = params;
+    const { id } = await params;
     const { date } = await request.json(); // Expecting a date string in ISO format
 
     if (!date) {
@@ -75,11 +75,11 @@ export async function PUT(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const uid = await getUidFromToken();
-    const { id } = params;
+    const { id } = await params;
 
     const habitRef = adminDb
       .collection("users")

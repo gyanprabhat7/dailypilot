@@ -17,11 +17,11 @@ async function getUidFromToken() {
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const uid = await getUidFromToken();
-    const { id } = params;
+    const { id } = await params;
     const { completed } = await request.json();
 
     const taskRef = adminDb
@@ -47,11 +47,11 @@ export async function PUT(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const uid = await getUidFromToken();
-    const { id } = params;
+    const { id } = await params;
 
     const taskRef = adminDb
       .collection("users")
