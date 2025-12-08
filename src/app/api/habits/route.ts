@@ -1,20 +1,8 @@
 // src/app/api/habits/route.ts
 import { NextResponse } from "next/server";
-import { adminDb, adminAuth } from "@/lib/firebase/admin";
-import { headers } from "next/headers";
+import { adminDb } from "@/lib/firebase/admin";
 import { Timestamp } from "firebase-admin/firestore";
-
-async function getUidFromToken() {
-  const headersList = headers();
-  const token = headersList.get("Authorization")?.split("Bearer ")[1];
-
-  if (!token) {
-    throw new Error("No token provided");
-  }
-
-  const decodedToken = await adminAuth.verifyIdToken(token);
-  return decodedToken.uid;
-}
+import { getUidFromToken } from "@/lib/auth/get-uid";
 
 export async function GET() {
   try {
