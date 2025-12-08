@@ -11,7 +11,7 @@ export default function TaskList() {
   const [loading, setLoading] = useState(true);
 
   const getAuthHeaders = useCallback(async () => {
-    if (!user) return {};
+    if (!user) throw new Error("User not authenticated");
     const token = await user.getIdToken();
     return {
       "Content-Type": "application/json",
@@ -27,13 +27,18 @@ export default function TaskList() {
 
     const fetchTasks = async () => {
       setLoading(true);
-      const headers = await getAuthHeaders();
-      const response = await fetch("/api/tasks", { headers });
-      if (response.ok) {
-        const data = await response.json();
-        setTasks(data);
+      try {
+        const headers = await getAuthHeaders();
+        const response = await fetch("/api/tasks", { headers });
+        if (response.ok) {
+          const data = await response.json();
+          setTasks(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch tasks:", error);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchTasks();
@@ -43,43 +48,55 @@ export default function TaskList() {
     e.preventDefault();
     if (newTaskText.trim() === "" || !user) return;
 
-    const headers = await getAuthHeaders();
-    const response = await fetch("/api/tasks", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ text: newTaskText }),
-    });
-    if (response.ok) {
-      const newTask = await response.json();
-      // The createdAt from server is a string, convert it
-      setTasks((prev) => [{ ...newTask, createdAt: new Date(newTask.createdAt) }, ...prev]);
+    try {
+      const headers = await getAuthHeaders();
+      const response = await fetch("/api/tasks", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ text: newTaskText }),
+      });
+      if (response.ok) {
+        const newTask = await response.json();
+        // The createdAt from server is a string, convert it
+        setTasks((prev) => [{ ...newTask, createdAt: new Date(newTask.createdAt) }, ...prev]);
+      }
+    } catch (error) {
+      console.error("Failed to add task:", error);
     }
     setNewTaskText("");
   };
 
   const toggleTaskCompletion = async (id: string, completed: boolean) => {
     if (!user) return;
-    const headers = await getAuthHeaders();
-    await fetch(`/api/tasks/${id}`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ completed: !completed }),
-    });
-    setTasks(
-      tasks.map((task) =>
-        task.id === id ? { ...task, completed: !completed } : task
-      )
-    );
+    try {
+      const headers = await getAuthHeaders();
+      await fetch(`/api/tasks/${id}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ completed: !completed }),
+      });
+      setTasks(
+        tasks.map((task) =>
+          task.id === id ? { ...task, completed: !completed } : task
+        )
+      );
+    } catch (error) {
+      console.error("Failed to toggle task completion:", error);
+    }
   };
 
   const deleteTask = async (id: string) => {
     if (!user) return;
-    const headers = await getAuthHeaders();
-    await fetch(`/api/tasks/${id}`, {
-      method: "DELETE",
-      headers,
-    });
-    setTasks(tasks.filter((task) => task.id !== id));
+    try {
+      const headers = await getAuthHeaders();
+      await fetch(`/api/tasks/${id}`, {
+        method: "DELETE",
+        headers,
+      });
+      setTasks(tasks.filter((task) => task.id !== id));
+    } catch (error) {
+      console.error("Failed to delete task:", error);
+    }
   };
 
   if (loading) {

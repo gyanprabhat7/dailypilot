@@ -11,7 +11,7 @@ export default function HabitTracker() {
   const [loading, setLoading] = useState(true);
 
   const getAuthHeaders = useCallback(async () => {
-    if (!user) return {};
+    if (!user) throw new Error("User not authenticated");
     const token = await user.getIdToken();
     return {
       "Content-Type": "application/json",
@@ -27,19 +27,24 @@ export default function HabitTracker() {
 
     const fetchHabits = async () => {
       setLoading(true);
-      const headers = await getAuthHeaders();
-      const response = await fetch("/api/habits", { headers });
-      if (response.ok) {
-        const data = await response.json();
-        // Convert date strings from server to Date objects
-        const formattedData = data.map((habit: any) => ({
-          ...habit,
-          createdAt: new Date(habit.createdAt),
-          completions: habit.completions.map((c: string) => new Date(c)),
-        }));
-        setHabits(formattedData);
+      try {
+        const headers = await getAuthHeaders();
+        const response = await fetch("/api/habits", { headers });
+        if (response.ok) {
+          const data = await response.json();
+          // Convert date strings from server to Date objects
+          const formattedData = data.map((habit: any) => ({
+            ...habit,
+            createdAt: new Date(habit.createdAt),
+            completions: habit.completions.map((c: string) => new Date(c)),
+          }));
+          setHabits(formattedData);
+        }
+      } catch (error) {
+        console.error("Failed to fetch habits:", error);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchHabits();
@@ -49,15 +54,19 @@ export default function HabitTracker() {
     e.preventDefault();
     if (newHabitText.trim() === "" || !user) return;
 
-    const headers = await getAuthHeaders();
-    const response = await fetch("/api/habits", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ text: newHabitText }),
-    });
-    if (response.ok) {
-      const newHabit = await response.json();
-      setHabits((prev) => [{ ...newHabit, createdAt: new Date(newHabit.createdAt), completions: [] }, ...prev]);
+    try {
+      const headers = await getAuthHeaders();
+      const response = await fetch("/api/habits", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ text: newHabitText }),
+      });
+      if (response.ok) {
+        const newHabit = await response.json();
+        setHabits((prev) => [{ ...newHabit, createdAt: new Date(newHabit.createdAt), completions: [] }, ...prev]);
+      }
+    } catch (error) {
+      console.error("Failed to add habit:", error);
     }
     setNewHabitText("");
   };
@@ -68,34 +77,38 @@ export default function HabitTracker() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const headers = await getAuthHeaders();
-    await fetch(`/api/habits/${id}`, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify({ date: today.toISOString() }),
-    });
+    try {
+      const headers = await getAuthHeaders();
+      await fetch(`/api/habits/${id}`, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({ date: today.toISOString() }),
+      });
 
-    // Optimistically update UI
-    setHabits(
-      habits.map((habit) => {
-        if (habit.id === id) {
-          const alreadyCompleted = habit.completions.some(
-            (comp) => new Date(comp).setHours(0, 0, 0, 0) === today.getTime()
-          );
-          if (alreadyCompleted) {
-            return {
-              ...habit,
-              completions: habit.completions.filter(
-                (comp) => new Date(comp).setHours(0, 0, 0, 0) !== today.getTime()
-              ),
-            };
-          } else {
-            return { ...habit, completions: [...habit.completions, today] };
+      // Optimistically update UI
+      setHabits(
+        habits.map((habit) => {
+          if (habit.id === id) {
+            const alreadyCompleted = habit.completions.some(
+              (comp) => new Date(comp).setHours(0, 0, 0, 0) === today.getTime()
+            );
+            if (alreadyCompleted) {
+              return {
+                ...habit,
+                completions: habit.completions.filter(
+                  (comp) => new Date(comp).setHours(0, 0, 0, 0) !== today.getTime()
+                ),
+              };
+            } else {
+              return { ...habit, completions: [...habit.completions, today] };
+            }
           }
-        }
-        return habit;
-      })
-    );
+          return habit;
+        })
+      );
+    } catch (error) {
+      console.error("Failed to toggle habit completion:", error);
+    }
   };
   
   const isCompletedToday = (habit: Habit) => {
